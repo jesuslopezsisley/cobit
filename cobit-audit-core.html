@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COBIT-Audit Core</title>
+<style>
+  :root{
+    --edm:#6366f1; --apo:#0ea5e9; --bai:#10b981; --dss:#f59e0b; --mea:#ef4444;
+    --bg:#f1f5f9; --panel:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+    --brand:#0b3d66; --brand2:#1565a3; --accent:#0ea5e9;
+    --n:#ef4444; --p:#f59e0b; --l:#84cc16; --f:#16a34a;
+    --green:#16a34a; --amber:#f59e0b; --red:#ef4444;
+    --shadow:0 1px 3px rgba(15,23,42,.08),0 1px 2px rgba(15,23,42,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
+  h1,h2,h3,h4{margin:0}
+  button{font-family:inherit;cursor:pointer}
+  a{color:var(--brand2)}
+  .hide{display:none!important}
+
+  header{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;box-shadow:var(--shadow)}
+  .hbar{max-width:1200px;margin:0 auto;padding:14px 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .logo{display:flex;align-items:center;gap:12px}
+  .logo .mark{width:40px;height:40px;border-radius:9px;background:rgba(255,255,255,.15);display:grid;place-items:center;font-weight:800;font-size:17px;letter-spacing:.5px}
+  .logo h1{font-size:18px;font-weight:700}
+  .logo .sub{font-size:11px;opacity:.8;font-weight:500}
+  .ctx{margin-left:auto;text-align:right;font-size:12px;line-height:1.35}
+  .ctx b{font-size:13px}.ctx .mut{opacity:.8}
+  nav{background:var(--brand);border-top:1px solid rgba(255,255,255,.1)}
+  .tabs{max-width:1200px;margin:0 auto;display:flex;gap:2px;padding:0 14px;flex-wrap:wrap}
+  .tab{background:none;border:none;color:rgba(255,255,255,.72);padding:11px 14px;font-size:13px;font-weight:600;border-bottom:3px solid transparent;white-space:nowrap}
+  .tab:hover{color:#fff}.tab.active{color:#fff;border-bottom-color:var(--accent)}
+
+  .wrap{max-width:1200px;margin:0 auto;padding:22px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+  .pad{padding:18px 20px}
+  .grid{display:grid;gap:16px}
+  .kpis{grid-template-columns:repeat(4,1fr)}
+  .kpi{padding:16px 18px}
+  .kpi .lbl{font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+  .kpi .val{font-size:29px;font-weight:800;margin-top:4px;line-height:1}
+  .kpi .note{font-size:12px;color:var(--muted);margin-top:4px}
+
+  .section-title{display:flex;align-items:center;gap:10px;margin:0 0 4px}
+  .section-title h2{font-size:17px}
+  .pill{font-size:11px;background:#eef2f7;color:var(--muted);padding:3px 9px;border-radius:20px;font-weight:600}
+
+  .btn{border:1px solid var(--line);background:#fff;color:var(--ink);padding:9px 14px;border-radius:8px;font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:7px}
+  .btn:hover{border-color:#cbd5e1;background:#f8fafc}
+  .btn.primary{background:var(--brand2);border-color:var(--brand2);color:#fff}.btn.primary:hover{background:var(--brand)}
+  .btn.sm{padding:6px 10px;font-size:12px}
+  .btn.ghost{background:transparent;border-color:transparent;color:var(--brand2)}
+
+  input,select,textarea{font-family:inherit;font-size:13px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);width:100%}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(14,165,233,.12)}
+  label.fld{display:block;margin-bottom:12px}
+  label.fld .t{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:5px;display:block}
+  .row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:150px}
+
+  .dom{margin-bottom:14px;overflow:hidden}
+  .dom-head{display:flex;align-items:center;gap:12px;padding:14px 18px;cursor:pointer;user-select:none}
+  .dom-badge{width:46px;height:46px;border-radius:10px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:15px;flex-shrink:0}
+  .dom-head .nm{font-weight:700;font-size:15px}.dom-head .ds{font-size:12px;color:var(--muted)}
+  .dom-prog{margin-left:auto;display:flex;align-items:center;gap:14px;min-width:220px;justify-content:flex-end}
+  .progbar{width:140px;height:9px;background:#eef2f7;border-radius:6px;overflow:hidden}
+  .progbar>i{display:block;height:100%;border-radius:6px;background:var(--accent);transition:width .3s}
+  .caret{color:var(--muted);transition:transform .2s}.dom.open .caret{transform:rotate(90deg)}
+  .dom-body{border-top:1px solid var(--line);display:none}.dom.open .dom-body{display:block}
+
+  .obj{border-bottom:1px solid var(--line)}.obj:last-child{border-bottom:none}
+  .obj-head{display:flex;align-items:center;gap:12px;padding:13px 18px;cursor:pointer}
+  .obj-head:hover{background:#f8fafc}
+  .ocode{font-weight:800;font-size:13px;width:62px;color:var(--brand)}
+  .oname{font-weight:600;font-size:13.5px}.odesc{font-size:12px;color:var(--muted)}
+  .obj-right{margin-left:auto;display:flex;align-items:center;gap:12px;flex-shrink:0}
+  .capchip{font-size:12px;font-weight:700;padding:4px 10px;border-radius:7px;white-space:nowrap}
+  .target-mini{font-size:11px;color:var(--muted);text-align:right;line-height:1.3}
+  .obj-body{padding:4px 18px 18px;display:none;background:#fafbfc}.obj.open .obj-body{display:block}
+
+  .lvl{margin-top:14px}
+  .lvl-h{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px;display:flex;align-items:center;gap:8px}
+  .lvl-h .ln{background:#e2e8f0;color:#475569;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:12px}
+  .act{background:#fff;border:1px solid var(--line);border-radius:9px;padding:11px 13px;margin-bottom:9px}
+  .act .atxt{font-size:13px;margin-bottom:9px}
+  .scoreset{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .sbtn{border:1.5px solid var(--line);background:#fff;border-radius:7px;padding:5px 11px;font-weight:700;font-size:12.5px;color:var(--muted);min-width:34px;text-align:center}
+  .sbtn:hover{border-color:#cbd5e1}
+  .sbtn.on[data-v="N"]{background:var(--n);border-color:var(--n);color:#fff}
+  .sbtn.on[data-v="P"]{background:var(--p);border-color:var(--p);color:#fff}
+  .sbtn.on[data-v="L"]{background:var(--l);border-color:var(--l);color:#fff}
+  .sbtn.on[data-v="F"]{background:var(--f);border-color:var(--f);color:#fff}
+  .ev-toggle{margin-left:auto;font-size:12px;color:var(--brand2);background:none;border:none;font-weight:600}
+  .ev-box{margin-top:10px;display:none;gap:8px;flex-direction:column}.ev-box.open{display:flex}
+  .ev-flag{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--green);margin-left:6px}
+
+  .subpanel{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:14px}
+  .subpanel h4{font-size:13px;margin-bottom:4px;display:flex;align-items:center;gap:8px}
+  .comp-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px;margin-top:10px}
+  .comp-row{display:flex;align-items:center;gap:10px}
+  .comp-row .cn{flex:1;font-size:12.5px}
+  .comp-row select{width:120px}
+  .metrics{margin:8px 0 0;padding-left:18px;font-size:12.5px;color:#475569}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--line)}
+  th{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--muted);font-weight:700;background:#f8fafc}
+  tr:hover td{background:#fafbfc}
+  .tag{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;display:inline-block}
+  .tag.green{background:#dcfce7;color:#15803d}.tag.amber{background:#fef3c7;color:#b45309}.tag.red{background:#fee2e2;color:#b91c1c}
+  .tag.gray{background:#eef2f7;color:#475569}.tag.blue{background:#dbeafe;color:#1d4ed8}
+
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:11px;height:11px;border-radius:3px;display:inline-block}
+  .empty{text-align:center;padding:50px 20px;color:var(--muted)}
+  .muted{color:var(--muted)}.right{text-align:right}.center{text-align:center}.mt{margin-top:16px}
+  .flexbtns{display:flex;gap:10px;flex-wrap:wrap}
+
+  .improve{border-left:4px solid var(--red);background:#fff;border:1px solid var(--line);border-radius:9px;padding:13px 16px;margin-bottom:11px}
+  .improve.amber{border-left-color:var(--amber)}
+  .improve h4{font-size:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .improve ul{margin:9px 0 0;padding-left:18px;font-size:13px;color:#334155}.improve li{margin-bottom:4px}
+  .prio{font-size:11px;font-weight:700;padding:2px 8px;border-radius:5px;background:#fee2e2;color:#b91c1c}.prio.med{background:#fef3c7;color:#b45309}
+
+  .auditrow{display:flex;align-items:center;gap:14px;padding:13px 16px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px}
+  .auditrow.active{border-color:var(--accent);box-shadow:0 0 0 2px rgba(14,165,233,.15)}
+  .auditrow .ai{flex:1}.auditrow .ai b{font-size:14px}
+
+  /* design factors */
+  .df{padding:16px 18px;border-bottom:1px solid var(--line)}
+  .df:last-child{border-bottom:none}
+  .df .dfh{display:flex;align-items:flex-start;gap:12px}
+  .df .dfcode{font-weight:800;color:var(--brand);width:52px;flex-shrink:0}
+  .df .dfname{font-weight:600}.df .dfdesc{font-size:12px;color:var(--muted)}
+  .slider-wrap{display:flex;align-items:center;gap:12px;margin-top:10px;max-width:460px}
+  input[type=range]{accent-color:var(--brand2)}
+  .slval{font-weight:800;color:var(--brand2);width:120px;font-size:12.5px}
+
+  /* roadmap board */
+  .board{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .col{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px}
+  .col h3{font-size:13px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .colcount{background:#e2e8f0;color:#475569;border-radius:20px;padding:1px 8px;font-size:11px}
+  .acard{background:#fff;border:1px solid var(--line);border-left:4px solid var(--amber);border-radius:8px;padding:10px 12px;margin-bottom:9px;font-size:12.5px}
+  .acard.alta{border-left-color:var(--red)}.acard.baja{border-left-color:var(--green)}
+  .acard .am{font-size:11px;color:var(--muted);margin-top:4px}
+  .acard .ar{display:flex;gap:6px;margin-top:8px;align-items:center}
+  .acard select{width:auto;flex:1;padding:4px 7px;font-size:11.5px}
+  .xbtn{border:none;background:none;color:var(--muted);font-size:14px;cursor:pointer}
+
+  /* asistente guiado */
+  .stepper{display:flex;gap:6px;margin-bottom:20px;flex-wrap:wrap}
+  .wstep{flex:1;min-width:120px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;cursor:pointer}
+  .wstep:hover{border-color:#cbd5e1}
+  .wstep .num{width:26px;height:26px;border-radius:50%;background:#e2e8f0;color:#475569;display:grid;place-items:center;font-weight:800;font-size:13px;flex-shrink:0}
+  .wstep.active{border-color:var(--brand2);box-shadow:0 0 0 2px rgba(21,101,163,.15)}
+  .wstep.active .num{background:var(--brand2);color:#fff}
+  .wstep.done .num{background:var(--green);color:#fff}
+  .wstep .wt{font-size:11.5px;font-weight:600;line-height:1.2}
+  .wiznav{display:flex;justify-content:space-between;margin-top:20px;gap:10px}
+  .theory{background:#eff6ff;border:1px solid #bfdbfe;border-left:4px solid var(--brand2);border-radius:10px;padding:14px 16px;margin-bottom:16px;font-size:13px;color:#1e3a5f}
+  .theory h4{color:var(--brand);margin-bottom:6px;font-size:14px}
+  .theory ul{margin:6px 0 0;padding-left:18px}.theory li{margin-bottom:2px}
+  .theory b{color:#0b3d66}
+
+  /* toast y modal (para entorno en la nube donde alert/confirm están bloqueados) */
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#0f172a;color:#fff;padding:11px 18px;border-radius:9px;font-size:13px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:all .25s;z-index:9999;max-width:90%;text-align:center}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .modal-ov{position:fixed;inset:0;background:rgba(15,23,42,.5);display:grid;place-items:center;z-index:9998;padding:20px}
+  .modal{background:#fff;border-radius:12px;padding:20px 22px;max-width:380px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  .modal p{margin:0 0 16px;font-size:14px}
+  .modal-b{display:flex;gap:10px;justify-content:flex-end}
+
+  @media print{
+    header nav,.tabs,.no-print,.tab{display:none!important}
+    header{background:var(--brand)!important}
+    body{background:#fff}.wrap{max-width:none;padding:0}
+    .card{box-shadow:none;break-inside:avoid}
+    #printReport{display:block!important}.view{display:none!important}
+  }
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  @media(max-width:720px){.kpis,.board,.comp-grid{grid-template-columns:1fr}.grid[style*="1fr 1fr"]{grid-template-columns:1fr!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hbar">
+    <div class="logo">
+      <div class="mark">CA</div>
+      <div><h1>COBIT-Audit Core</h1><div class="sub">Sistema de gobierno y gestión de TI · COBIT 2019 (Core Model + Design Guide)</div></div>
+    </div>
+    <div class="ctx" id="ctx"></div>
+  </div>
+  <nav><div class="tabs" id="tabs"></div></nav>
+</header>
+<div class="wrap"><div id="app"></div></div>
+<div id="printReport" style="display:none"></div>
+
+<script>
+/* ============================================================
+   COBIT-Audit Core — autocontenido (sin backend / sin BD).
+   Catálogo + Design Factors + Goals Cascade + motor de capacidad +
+   7 componentes + métricas + gap + plan + roadmap + comparación.
+   ============================================================ */
+
+/* ---------- 1. CATÁLOGO: 5 dominios + 40 objetivos ---------- */
+const DOMAINS=[
+  {code:'EDM',name:'Evaluar, Dirigir y Supervisar',area:'Gobierno',color:'var(--edm)'},
+  {code:'APO',name:'Alinear, Planificar y Organizar',area:'Gestión',color:'var(--apo)'},
+  {code:'BAI',name:'Construir, Adquirir e Implementar',area:'Gestión',color:'var(--bai)'},
+  {code:'DSS',name:'Entregar, dar Servicio y Soporte',area:'Gestión',color:'var(--dss)'},
+  {code:'MEA',name:'Supervisar, Evaluar y Valorar',area:'Gestión',color:'var(--mea)'},
+];
+const OBJECTIVES=[
+  {code:'EDM01',dom:'EDM',name:'Marco de gobierno asegurado',desc:'Asegurar el establecimiento y mantenimiento del marco de gobierno de TI.'},
+  {code:'EDM02',dom:'EDM',name:'Entrega de beneficios asegurada',desc:'Asegurar la optimización del valor y la entrega de beneficios de la inversión en TI.'},
+  {code:'EDM03',dom:'EDM',name:'Optimización del riesgo asegurada',desc:'Asegurar que el riesgo de TI se gestione dentro del apetito de riesgo.'},
+  {code:'EDM04',dom:'EDM',name:'Optimización de recursos asegurada',desc:'Asegurar la disponibilidad de recursos adecuados (personas, procesos, tecnología).'},
+  {code:'EDM05',dom:'EDM',name:'Compromiso de las partes interesadas asegurado',desc:'Asegurar la transparencia y la comunicación con las partes interesadas.'},
+  {code:'APO01',dom:'APO',name:'Marco de gestión de TI gestionado',desc:'Gestionar el marco de gestión de I&T, políticas y estructura organizativa.'},
+  {code:'APO02',dom:'APO',name:'Estrategia gestionada',desc:'Gestionar la estrategia de TI alineada con los objetivos del negocio.'},
+  {code:'APO03',dom:'APO',name:'Arquitectura empresarial gestionada',desc:'Gestionar la arquitectura empresarial (negocio, datos, aplicaciones, tecnología).'},
+  {code:'APO04',dom:'APO',name:'Innovación gestionada',desc:'Gestionar la innovación y la adopción de tecnologías emergentes.'},
+  {code:'APO05',dom:'APO',name:'Portafolio gestionado',desc:'Gestionar el portafolio de inversiones, programas y servicios de TI.'},
+  {code:'APO06',dom:'APO',name:'Presupuesto y costos gestionados',desc:'Gestionar el presupuesto y los costos de TI de forma transparente.'},
+  {code:'APO07',dom:'APO',name:'Recursos humanos gestionados',desc:'Gestionar el talento, las competencias y los recursos humanos de TI.'},
+  {code:'APO08',dom:'APO',name:'Relaciones gestionadas',desc:'Gestionar las relaciones entre el negocio y TI.'},
+  {code:'APO09',dom:'APO',name:'Acuerdos de servicio gestionados',desc:'Gestionar los acuerdos de nivel de servicio (SLA/OLA) con los usuarios.'},
+  {code:'APO10',dom:'APO',name:'Proveedores gestionados',desc:'Gestionar los proveedores y contratos de TI.'},
+  {code:'APO11',dom:'APO',name:'Calidad gestionada',desc:'Gestionar la calidad en los procesos y entregables de TI.'},
+  {code:'APO12',dom:'APO',name:'Riesgo gestionado',desc:'Identificar, evaluar y tratar el riesgo relacionado con TI.'},
+  {code:'APO13',dom:'APO',name:'Seguridad gestionada',desc:'Gestionar la seguridad de la información (SGSI).'},
+  {code:'APO14',dom:'APO',name:'Datos gestionados',desc:'Gestionar los datos como activo a lo largo de su ciclo de vida.'},
+  {code:'BAI01',dom:'BAI',name:'Programas gestionados',desc:'Gestionar los programas de inversión alineados con la estrategia.'},
+  {code:'BAI02',dom:'BAI',name:'Definición de requisitos gestionada',desc:'Gestionar la definición y el análisis de requisitos de las soluciones.'},
+  {code:'BAI03',dom:'BAI',name:'Identificación y construcción de soluciones gestionada',desc:'Gestionar la identificación, diseño y construcción de soluciones de TI.'},
+  {code:'BAI04',dom:'BAI',name:'Disponibilidad y capacidad gestionadas',desc:'Gestionar la disponibilidad, el rendimiento y la capacidad de los servicios.'},
+  {code:'BAI05',dom:'BAI',name:'Cambio organizacional gestionado',desc:'Gestionar la habilitación del cambio organizacional.'},
+  {code:'BAI06',dom:'BAI',name:'Cambios de TI gestionados',desc:'Gestionar los cambios de TI de forma controlada.'},
+  {code:'BAI07',dom:'BAI',name:'Aceptación y transición del cambio gestionada',desc:'Gestionar la aceptación y la puesta en producción de los cambios.'},
+  {code:'BAI08',dom:'BAI',name:'Conocimiento gestionado',desc:'Gestionar el conocimiento organizacional de TI.'},
+  {code:'BAI09',dom:'BAI',name:'Activos gestionados',desc:'Gestionar los activos de TI a lo largo de su ciclo de vida.'},
+  {code:'BAI10',dom:'BAI',name:'Configuración gestionada',desc:'Gestionar la configuración (CMDB) de los elementos de TI.'},
+  {code:'BAI11',dom:'BAI',name:'Proyectos gestionados',desc:'Gestionar los proyectos de TI individuales.'},
+  {code:'DSS01',dom:'DSS',name:'Operaciones gestionadas',desc:'Gestionar las operaciones de TI del día a día.'},
+  {code:'DSS02',dom:'DSS',name:'Solicitudes de servicio e incidentes gestionados',desc:'Gestionar las solicitudes de servicio y los incidentes.'},
+  {code:'DSS03',dom:'DSS',name:'Problemas gestionados',desc:'Gestionar los problemas para evitar incidentes recurrentes.'},
+  {code:'DSS04',dom:'DSS',name:'Continuidad gestionada',desc:'Gestionar la continuidad del negocio y la recuperación ante desastres.'},
+  {code:'DSS05',dom:'DSS',name:'Servicios de seguridad gestionados',desc:'Gestionar los servicios operativos de seguridad.'},
+  {code:'DSS06',dom:'DSS',name:'Controles de procesos de negocio gestionados',desc:'Gestionar los controles de los procesos de negocio.'},
+  {code:'MEA01',dom:'MEA',name:'Supervisión del desempeño y conformidad gestionada',desc:'Gestionar el monitoreo del desempeño y la conformidad frente a metas.'},
+  {code:'MEA02',dom:'MEA',name:'Sistema de control interno gestionado',desc:'Gestionar el sistema de control interno de TI.'},
+  {code:'MEA03',dom:'MEA',name:'Cumplimiento de requisitos externos gestionado',desc:'Gestionar el cumplimiento de requisitos legales y regulatorios.'},
+  {code:'MEA04',dom:'MEA',name:'Aseguramiento gestionado',desc:'Gestionar las iniciativas de aseguramiento independiente.'},
+];
+
+/* ---------- Actividades por nivel de capacidad (1-5) ---------- */
+const LEVELS={
+  1:{tag:'Realizado (Performed)',items:[
+    o=>`Ejecutar las prácticas base del proceso: ${o.desc.replace(/\.$/,'')}.`,
+    o=>`Generar los productos de trabajo esenciales que evidencian el propósito de ${o.code}.`]},
+  2:{tag:'Gestionado (Managed)',items:[
+    o=>`Planificar, asignar responsables y supervisar la ejecución de ${o.code}.`,
+    o=>`Controlar los productos de trabajo (revisión, aprobación y control de versiones).`]},
+  3:{tag:'Establecido (Established)',items:[
+    o=>`Definir y estandarizar el proceso de ${o.code} a nivel organizacional.`,
+    o=>`Desplegar el proceso estándar con roles, políticas y procedimientos documentados.`]},
+  4:{tag:'Predecible (Predictable)',items:[
+    o=>`Medir cuantitativamente el desempeño de ${o.code} mediante métricas/KPI.`,
+    o=>`Mantener el proceso bajo control dentro de límites definidos de rendimiento.`]},
+  5:{tag:'Optimizado (Optimizing)',items:[
+    o=>`Analizar causas raíz y aplicar mejora continua e innovación en ${o.code}.`,
+    o=>`Evaluar el impacto de las mejoras frente a los objetivos del negocio.`]},
+};
+const ACTS={};
+OBJECTIVES.forEach(o=>{const a=[];for(let L=1;L<=5;L++)LEVELS[L].items.forEach((fn,i)=>a.push({id:`${o.code}-L${L}-${i}`,level:L,text:fn(o)}));ACTS[o.code]=a;});
+
+/* Métricas de ejemplo por objetivo (editables conceptualmente) */
+function metricsFor(o){return[
+  `% de actividades de ${o.code} ejecutadas conforme al plan.`,
+  `Nº de hallazgos / incidencias asociados a "${o.name}".`,
+  `Nivel de satisfacción de las partes interesadas con ${o.code}.`];}
+
+/* ---------- 7 componentes del sistema de gobierno ---------- */
+const COMPONENTS=[
+  {k:'proc',n:'Procesos'},
+  {k:'estr',n:'Estructuras organizativas'},
+  {k:'info',n:'Flujos de información y elementos'},
+  {k:'pers',n:'Personas, habilidades y competencias'},
+  {k:'pol', n:'Políticas y procedimientos'},
+  {k:'cult',n:'Cultura, ética y comportamiento'},
+  {k:'serv',n:'Servicios, infraestructura y aplicaciones'},
+];
+
+/* ---------- 11 Factores de Diseño (Design Guide) ---------- */
+const DESIGN_FACTORS=[
+  {id:'DF1', name:'Estrategia de la empresa',desc:'Crecimiento, innovación, liderazgo en costos o servicio al cliente.',emph:['APO02','APO04','APO05','BAI01','BAI11','EDM02']},
+  {id:'DF2', name:'Metas de la empresa',desc:'Objetivos del Cuadro de Mando Integral que persigue la organización.',emph:['APO02','APO05','EDM02','MEA01','APO08']},
+  {id:'DF3', name:'Perfil de riesgo',desc:'Exposición global al riesgo relacionado con TI.',emph:['APO12','EDM03','DSS04','DSS05','APO13','MEA02']},
+  {id:'DF4', name:'Problemas relacionados con TI',desc:'Problemas actuales (gobierno débil, calidad, costos, incidentes...).',emph:['APO01','APO11','MEA01','BAI06','DSS02','DSS03']},
+  {id:'DF5', name:'Panorama de amenazas',desc:'Nivel de amenazas de ciberseguridad (normal / alto).',emph:['APO13','DSS05','APO12','DSS04','BAI10']},
+  {id:'DF6', name:'Requisitos de cumplimiento',desc:'Regulaciones aplicables (bajo / normal / alto).',emph:['MEA03','MEA02','MEA04','APO01','DSS06','APO14']},
+  {id:'DF7', name:'Rol de TI',desc:'Soporte, fábrica, cambio radical o estratégico.',emph:['APO02','APO03','APO04','EDM01','EDM02','BAI03']},
+  {id:'DF8', name:'Modelo de abastecimiento (sourcing)',desc:'Interno, externalizado, nube o híbrido.',emph:['APO09','APO10','APO13','DSS01','BAI04']},
+  {id:'DF9', name:'Métodos de implementación de TI',desc:'Ágil, DevOps, tradicional o híbrido.',emph:['BAI01','BAI02','BAI03','BAI06','BAI07','APO04']},
+  {id:'DF10',name:'Estrategia de adopción tecnológica',desc:'Pionera, seguidora o adoptante tardío.',emph:['APO04','APO03','BAI03','APO02']},
+  {id:'DF11',name:'Tamaño de la empresa',desc:'Gran empresa o PyME.',emph:['APO07','APO01','BAI08','DSS01']},
+];
+
+/* ---------- Cascada de metas ---------- */
+const ENTERPRISE_GOALS=[
+  'EG01 Portafolio de productos y servicios competitivos','EG02 Riesgo de negocio gestionado',
+  'EG03 Cumplimiento de leyes y regulaciones externas','EG04 Calidad de la información financiera',
+  'EG05 Cultura de servicio orientada al cliente','EG06 Continuidad y disponibilidad del servicio',
+  'EG07 Calidad de la información de gestión','EG08 Optimización de la funcionalidad de procesos internos',
+  'EG09 Optimización de costos de procesos de negocio','EG10 Competencias y motivación del personal',
+  'EG11 Cumplimiento de políticas internas','EG12 Programas de transformación digital gestionados',
+  'EG13 Innovación de productos y de negocio',
+];
+const ALIGNMENT_GOALS=[
+  {g:'AG01 Cumplimiento y soporte de TI al cumplimiento del negocio',obj:['MEA03','MEA02','APO01']},
+  {g:'AG02 Riesgo relacionado con TI gestionado',obj:['APO12','EDM03','DSS04','APO13']},
+  {g:'AG03 Beneficios realizados del portafolio de inversiones y servicios de TI',obj:['EDM02','APO05','APO06','BAI01']},
+  {g:'AG04 Calidad de la información financiera relacionada con la tecnología',obj:['APO06','MEA01']},
+  {g:'AG05 Entrega de servicios de TI acorde a los requisitos del negocio',obj:['APO09','DSS01','DSS02','BAI04']},
+  {g:'AG06 Agilidad para convertir requisitos de negocio en soluciones operativas',obj:['APO02','BAI02','BAI03','APO04']},
+  {g:'AG07 Seguridad de la información e infraestructura, y privacidad',obj:['APO13','DSS05','APO14','EDM03']},
+  {g:'AG08 Habilitar y soportar procesos de negocio integrando apps y tecnología',obj:['APO03','BAI03','BAI07','DSS06']},
+  {g:'AG09 Entrega de programas a tiempo, en presupuesto y con calidad',obj:['BAI01','BAI11','APO05']},
+  {g:'AG10 Calidad de la información de gestión de TI',obj:['APO09','MEA01','BAI10']},
+  {g:'AG11 Cumplimiento de TI con las políticas internas',obj:['MEA02','APO01','MEA04']},
+  {g:'AG12 Personal competente y motivado con entendimiento mutuo negocio-TI',obj:['APO07','EDM04','APO08']},
+  {g:'AG13 Conocimiento e iniciativas para la innovación del negocio',obj:['APO04','BAI08','APO02']},
+];
+
+/* ---------- Escala de valoración ---------- */
+const SCALE={N:0,P:0.33,L:0.67,F:1.0};
+const SCALE_LABEL={N:'No logrado',P:'Parcialmente',L:'Ampliamente',F:'Completamente'};
+const TH_L=0.67, TH_F=0.86;
+
+/* ============================================================
+   2. MOTOR DE CÁLCULO DE CAPACIDAD (regla estricta COBIT 2019)
+   ============================================================ */
+function levelAverage(code,level,scores){
+  const acts=ACTS[code].filter(a=>a.level===level);if(!acts.length)return 0;
+  return acts.reduce((s,a)=>s+(SCALE[scores[a.id]]??0),0)/acts.length;
+}
+function capability(code,scores){
+  const avgs={};for(let L=1;L<=5;L++)avgs[L]=levelAverage(code,L,scores);
+  let cap=0;
+  for(let L=1;L<=5;L++){
+    let lowerFull=true;for(let k=1;k<L;k++){if(avgs[k]<TH_F){lowerFull=false;break;}}
+    if(lowerFull&&avgs[L]>=TH_L)cap=L;else break;
+  }
+  return {cap,avgs};
+}
+function gapStatus(actual,target){
+  const gap=target-actual;
+  if(gap<=0)return{gap,status:'green',label:'Cumple',cls:'green'};
+  if(gap===1)return{gap,status:'amber',label:'Brecha moderada',cls:'amber'};
+  return{gap,status:'red',label:'Brecha crítica',cls:'red'};
+}
+/* Importancia por objetivo a partir de los factores de diseño */
+function importanceMap(a){
+  const r=a.design||{};const imp={};OBJECTIVES.forEach(o=>imp[o.code]=2);
+  DESIGN_FACTORS.forEach(df=>{const rt=r[df.id]??3;df.emph.forEach(c=>{if(imp[c]!=null)imp[c]+=(rt-2);});});
+  OBJECTIVES.forEach(o=>imp[o.code]=Math.max(1,Math.min(5,Math.round(imp[o.code]))));
+  return imp;
+}
+
+/* ============================================================
+   3. ESTADO Y PERSISTENCIA
+   ============================================================ */
+const LS_KEY='cobit_audit_core_v2';
+let state=load();let currentTab='wizard';let compareId=null;let wizardStep=1;
+function load(){try{const r=localStorage.getItem(LS_KEY);if(r)return JSON.parse(r);}catch(e){}return{audits:[],currentId:null};}
+function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){}}
+/* ¿corremos dentro de un iframe (nube)? entonces print/descargas/alert están bloqueados */
+const SANDBOXED=(function(){try{return window.self!==window.top;}catch(e){return true;}})();
+function toast(msg){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t);}t.textContent=msg;t.classList.add('show');clearTimeout(toast._t);toast._t=setTimeout(()=>t.classList.remove('show'),3400);}
+function askConfirm(msg,cb){const ov=document.createElement('div');ov.className='modal-ov';ov.innerHTML=`<div class="modal"><p>${esc(msg)}</p><div class="modal-b"><button class="btn" data-no>Cancelar</button><button class="btn primary" data-yes>Sí, continuar</button></div></div>`;document.body.appendChild(ov);ov.addEventListener('click',e=>{if(e.target===ov||e.target.hasAttribute('data-no')){ov.remove();}else if(e.target.hasAttribute('data-yes')){ov.remove();cb();}});}
+function uid(){return'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function currentAudit(){return state.audits.find(a=>a.id===state.currentId)||null;}
+function newAudit(d){
+  const a={id:uid(),org:d.org,auditor:d.auditor,fecha:d.fecha,alcance:d.alcance||'',
+    defaultTarget:parseInt(d.defaultTarget,10),scores:{},evidence:{},targets:{},updated:{},
+    design:{},components:{},actions:[],createdAt:new Date().toISOString()};
+  state.audits.unshift(a);state.currentId=a.id;save();
+}
+function targetFor(a,c){return a.targets[c]??a.defaultTarget;}
+function setScore(a,id,v,c){if(a.scores[id]===v)delete a.scores[id];else a.scores[id]=v;a.updated[c]={by:a.auditor,at:new Date().toISOString()};save();}
+
+/* ============================================================
+   4. RENDER
+   ============================================================ */
+const app=document.getElementById('app');
+function renderHeader(){
+  const a=currentAudit();
+  document.getElementById('ctx').innerHTML=a
+    ?`<b>${esc(a.org)}</b><br><span class="mut">Auditor: ${esc(a.auditor)} · ${esc(a.fecha)}</span>`
+    :`<span class="mut">Sin auditoría activa</span>`;
+  const tabs=[['wizard','● Asistente guiado'],['dashboard','Panel'],['design','Factores de diseño'],['cascade','Cascada de metas'],
+    ['eval','Evaluación'],['gap','Brechas'],['plan','Plan de mejora'],['roadmap','Roadmap'],
+    ['compare','Comparar'],['guide','Guía COBIT'],['audits','Auditorías']];
+  document.getElementById('tabs').innerHTML=tabs.map(([k,l])=>`<button class="tab ${currentTab===k?'active':''}" data-tab="${k}">${l}</button>`).join('');
+}
+function render(){
+  const sy=window.scrollY;
+  renderHeader();
+  const a=currentAudit();
+  if(!a&&currentTab!=='audits'&&currentTab!=='wizard'&&currentTab!=='guide'){currentTab='wizard';renderHeader();}
+  ({wizard:viewWizard,guide:viewGuide,dashboard:viewDashboard,design:viewDesign,cascade:viewCascade,eval:viewEval,gap:viewGap,
+    plan:viewPlan,roadmap:viewRoadmap,compare:viewCompare,audits:viewAudits}[currentTab]||viewAudits)(a);
+  window.scrollTo(0,sy);
+}
+function esc(s){return(s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function capColor(c){return['#94a3b8','#ef4444','#f59e0b','#eab308','#84cc16','#16a34a'][c];}
+function capChip(c){return`<span class="capchip" style="background:${capColor(c)}1a;color:${capColor(c)}">Nivel ${c}</span>`;}
+function domColor(c){return(DOMAINS.find(d=>d.code===c)||{}).color||'#64748b';}
+function impTag(v){const cls=v>=5?'red':v>=4?'amber':'gray';const t=v>=5?'Muy alta':v>=4?'Alta':v>=3?'Media':'Baja';return`<span class="tag ${cls}" title="Importancia (factores de diseño)">Imp. ${v} · ${t}</span>`;}
+
+function computeAll(a){
+  const byObj={},byDom={};DOMAINS.forEach(d=>byDom[d.code]={caps:[],targets:[]});
+  const imp=importanceMap(a);let scored=0,total=0,critical=0;
+  OBJECTIVES.forEach(o=>{
+    const {cap,avgs}=capability(o.code,a.scores);const target=targetFor(a,o.code);const g=gapStatus(cap,target);
+    byObj[o.code]={cap,avgs,target,imp:imp[o.code],...g};
+    byDom[o.dom].caps.push(cap);byDom[o.dom].targets.push(target);
+    if(g.status==='red')critical++;
+    ACTS[o.code].forEach(ac=>{total++;if(a.scores[ac.id])scored++;});
+  });
+  const domAvg={};
+  DOMAINS.forEach(d=>{const arr=byDom[d.code].caps;domAvg[d.code]={
+    cap:arr.length?arr.reduce((s,x)=>s+x,0)/arr.length:0,
+    mat:arr.length?Math.min(...arr):0,
+    target:byDom[d.code].targets.reduce((s,x)=>s+x,0)/byDom[d.code].targets.length};});
+  return {byObj,domAvg,imp,progress:total?Math.round(scored/total*100):0,critical,scored,total};
+}
+
+/* ---------------- DASHBOARD ---------------- */
+function viewDashboard(a){
+  const m=computeAll(a);
+  const avgCap=(DOMAINS.reduce((s,d)=>s+m.domAvg[d.code].cap,0)/5).toFixed(2);
+  const cumple=OBJECTIVES.filter(o=>m.byObj[o.code].gap<=0).length;
+  app.innerHTML=`<div class="view">
+    <div class="section-title no-print" style="justify-content:space-between;margin-bottom:14px">
+      <div style="display:flex;align-items:center;gap:10px"><h2>Panel ejecutivo</h2><span class="pill">${esc(a.org)}</span></div>
+      <div class="flexbtns"><button class="btn sm" onclick="exportExcel()">⬇ Exportar Excel</button><button class="btn sm primary" onclick="exportPDF()">🖨 Informe PDF</button></div>
+    </div>
+    <div class="grid kpis" style="margin-bottom:16px">
+      <div class="card kpi"><div class="lbl">Capacidad media</div><div class="val" style="color:${capColor(Math.round(avgCap))}">${avgCap}</div><div class="note">de 5.0 (promedio de dominios)</div></div>
+      <div class="card kpi"><div class="lbl">Objetivos que cumplen</div><div class="val" style="color:var(--green)">${cumple}/40</div><div class="note">alcanzan su nivel objetivo</div></div>
+      <div class="card kpi"><div class="lbl">Procesos críticos</div><div class="val" style="color:var(--red)">${m.critical}</div><div class="note">brecha ≥ 2 niveles</div></div>
+      <div class="card kpi"><div class="lbl">Avance de evaluación</div><div class="val" style="color:var(--brand2)">${m.progress}%</div><div class="note">${m.scored}/${m.total} actividades</div></div>
+    </div>
+    <div class="grid" style="grid-template-columns:1fr 1fr;align-items:stretch">
+      <div class="card pad"><h3 style="margin-bottom:6px">Capacidad por dominio (radar)</h3><p class="muted" style="font-size:12px;margin:0 0 6px">Actual vs objetivo · escala 0–5</p>${radarChart(m)}</div>
+      <div class="card pad"><h3 style="margin-bottom:10px">Actual vs objetivo por dominio</h3>${domainBars(m)}</div>
+    </div>
+    <div class="card pad mt">
+      <h3 style="margin-bottom:6px">Resumen por dominio (capacidad y madurez)</h3>
+      <p class="muted" style="font-size:12px;margin:0 0 8px">La <b>madurez del foco</b> (modelo COBIT 2019) es el nivel mínimo alcanzado por todos sus objetivos; la capacidad media es el promedio.</p>
+      <table><thead><tr><th>Dominio</th><th>Área</th><th class="center">Obj.</th><th class="center">Capacidad media</th><th class="center">Madurez (mín.)</th><th class="center">Objetivo</th><th class="center">Estado</th></tr></thead><tbody>
+        ${DOMAINS.map(d=>{const da=m.domAvg[d.code];const g=gapStatus(da.cap,da.target);const n=OBJECTIVES.filter(o=>o.dom===d.code).length;
+          return`<tr><td><b style="color:${d.color}">${d.code}</b> ${esc(d.name)}</td><td><span class="muted">${d.area}</span></td><td class="center">${n}</td><td class="center"><b>${da.cap.toFixed(2)}</b></td><td class="center">${capChip(da.mat)}</td><td class="center">${da.target.toFixed(1)}</td><td class="center"><span class="tag ${g.cls}">${g.cls==='green'?'Cumple':g.cls==='amber'?'Brecha':'Crítico'}</span></td></tr>`;}).join('')}
+      </tbody></table>
+    </div></div>`;
+}
+function radarChart(m){
+  const cx=170,cy=150,R=115,N=5,ang=i=>(-90+i*360/N)*Math.PI/180;
+  const pt=(i,v)=>{const r=R*v/5;return[cx+r*Math.cos(ang(i)),cy+r*Math.sin(ang(i))];};
+  let grid='';for(let ring=1;ring<=5;ring++){grid+=`<polygon points="${DOMAINS.map((d,i)=>pt(i,ring).join(',')).join(' ')}" fill="none" stroke="#e2e8f0"/>`;}
+  DOMAINS.forEach((d,i)=>{const[x,y]=pt(i,5);grid+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#e2e8f0"/>`;});
+  const ap=DOMAINS.map((d,i)=>pt(i,m.domAvg[d.code].cap).join(',')).join(' ');
+  const tp=DOMAINS.map((d,i)=>pt(i,m.domAvg[d.code].target).join(',')).join(' ');
+  let labels='',dots='';
+  DOMAINS.forEach((d,i)=>{const[x,y]=pt(i,5.65);const an=Math.abs(x-cx)<10?'middle':(x>cx?'start':'end');labels+=`<text x="${x}" y="${y}" font-size="12" font-weight="700" fill="${d.color}" text-anchor="${an}">${d.code}</text>`;const[dx,dy]=pt(i,m.domAvg[d.code].cap);dots+=`<circle cx="${dx}" cy="${dy}" r="3.5" fill="var(--brand2)"/>`;});
+  return`<svg viewBox="0 0 340 320" style="width:100%;max-width:360px;display:block;margin:0 auto">${grid}<polygon points="${tp}" fill="rgba(245,158,11,.10)" stroke="var(--amber)" stroke-width="2" stroke-dasharray="5 4"/><polygon points="${ap}" fill="rgba(21,101,163,.18)" stroke="var(--brand2)" stroke-width="2.5"/>${dots}${labels}</svg>
+  <div class="legend center" style="justify-content:center"><span><span class="dot" style="background:var(--brand2)"></span>Capacidad actual</span><span><span class="dot" style="background:var(--amber)"></span>Nivel objetivo</span></div>`;
+}
+function domainBars(m){
+  return`<div class="grid" style="gap:14px">${DOMAINS.map(d=>{const da=m.domAvg[d.code];const wa=da.cap/5*100,wt=da.target/5*100;
+    return`<div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px"><b style="color:${d.color}">${d.code}</b><span class="muted">${da.cap.toFixed(2)} / ${da.target.toFixed(1)}</span></div><div style="position:relative;height:22px;background:#f1f5f9;border-radius:6px;overflow:hidden"><div style="position:absolute;left:0;top:0;height:100%;width:${wa}%;background:${d.color};border-radius:6px"></div><div style="position:absolute;left:${wt}%;top:-2px;height:26px;width:3px;background:var(--amber);box-shadow:0 0 0 1px #fff"></div></div></div>`;}).join('')}
+    <div class="legend"><span><span class="dot" style="background:#64748b"></span>Barra = actual</span><span><span class="dot" style="background:var(--amber)"></span>Línea = objetivo</span></div></div>`;
+}
+
+/* ---------------- FACTORES DE DISEÑO ---------------- */
+function viewDesign(a){
+  const imp=importanceMap(a);
+  const ranked=[...OBJECTIVES].map(o=>({o,v:imp[o.code]})).sort((x,y)=>y.v-x.v||x.o.code.localeCompare(y.o.code));
+  app.innerHTML=`<div class="view">
+    <div class="section-title" style="justify-content:space-between;margin-bottom:6px">
+      <div style="display:flex;align-items:center;gap:10px"><h2>Factores de diseño</h2><span class="pill">COBIT 2019 · Design Guide</span></div>
+      <button class="btn sm primary" onclick="applyImportance()">↧ Aplicar importancia como niveles objetivo</button>
+    </div>
+    <p class="muted" style="font-size:12.5px;margin:0 0 14px">Ajusta cuánto impacta cada factor en tu organización (1 = poco, 5 = mucho). El sistema recalcula la <b>importancia relativa</b> de cada uno de los 40 objetivos y propone qué procesos priorizar. <span class="muted">Modelo educativo de priorización inspirado en el Design Guide de ISACA.</span></p>
+    <div class="grid" style="grid-template-columns:1.25fr .9fr">
+      <div class="card">${DESIGN_FACTORS.map(df=>{const v=(a.design||{})[df.id]??3;
+        return`<div class="df"><div class="dfh"><div class="dfcode">${df.id}</div><div><div class="dfname">${df.name}</div><div class="dfdesc">${df.desc}</div>
+        <div class="slider-wrap"><input type="range" min="1" max="5" step="1" value="${v}" data-df="${df.id}"><span class="slval" data-dfv="${df.id}">Impacto: ${v}/5</span></div>
+        <div class="dfdesc" style="margin-top:4px">Enfatiza: ${df.emph.join(', ')}</div></div></div></div>`;}).join('')}</div>
+      <div class="card pad">
+        <h3 style="margin-bottom:4px">Objetivos priorizados</h3>
+        <p class="muted" style="font-size:12px;margin:0 0 10px">Ranking según los factores de diseño.</p>
+        <table><thead><tr><th>#</th><th>Objetivo</th><th class="center">Importancia</th></tr></thead><tbody>
+          ${ranked.slice(0,15).map((r,i)=>`<tr><td>${i+1}</td><td><b style="color:${domColor(r.o.dom)}">${r.o.code}</b> ${esc(r.o.name)}</td><td class="center">${impTag(r.v)}</td></tr>`).join('')}
+        </tbody></table>
+        <p class="muted" style="font-size:11.5px;margin-top:8px">Mostrando el Top 15 de 40. Pulsa “Aplicar” para que estos niveles de importancia se conviertan en las metas de capacidad de cada objetivo.</p>
+      </div>
+    </div></div>`;
+}
+
+/* ---------------- CASCADA DE METAS ---------------- */
+function viewCascade(a){
+  app.innerHTML=`<div class="view">
+    <div class="section-title" style="margin-bottom:6px"><h2>Cascada de metas</h2><span class="pill">13 metas de empresa · 13 metas de alineamiento</span></div>
+    <p class="muted" style="font-size:12.5px;margin:0 0 14px">COBIT 2019 traduce las necesidades de las partes interesadas en metas de empresa, luego en metas de alineamiento de TI y finalmente en objetivos de gobierno y gestión. Esta es la cadena que justifica <i>por qué</i> cada objetivo importa.</p>
+    <div class="grid" style="grid-template-columns:1fr 1.4fr">
+      <div class="card pad"><h3 style="margin-bottom:10px">Metas de la empresa (EG)</h3>
+        <table><tbody>${ENTERPRISE_GOALS.map(g=>`<tr><td>${esc(g)}</td></tr>`).join('')}</tbody></table></div>
+      <div class="card pad"><h3 style="margin-bottom:10px">Metas de alineamiento de TI (AG) → objetivos</h3>
+        <table><thead><tr><th>Meta de alineamiento</th><th>Objetivos principales</th></tr></thead><tbody>
+          ${ALIGNMENT_GOALS.map(x=>`<tr><td>${esc(x.g)}</td><td>${x.obj.map(c=>`<span class="tag blue" style="margin:1px">${c}</span>`).join(' ')}</td></tr>`).join('')}
+        </tbody></table></div>
+    </div></div>`;
+}
+
+/* ---------------- EVALUACIÓN ---------------- */
+let openDomains={},openObjs={},openEvid={},openExtra={};
+function viewEval(a){
+  const m=computeAll(a);
+  app.innerHTML=`<div class="view">
+    <div class="section-title" style="justify-content:space-between;margin-bottom:6px">
+      <div style="display:flex;align-items:center;gap:10px"><h2>Instrumento de evaluación</h2><span class="pill">40 objetivos · escala N/P/L/F</span></div>
+      <div class="legend" style="margin:0"><span><span class="dot" style="background:var(--n)"></span>N</span><span><span class="dot" style="background:var(--p)"></span>P</span><span><span class="dot" style="background:var(--l)"></span>L</span><span><span class="dot" style="background:var(--f)"></span>F</span></div>
+    </div>
+    <p class="muted" style="margin:0 0 16px;font-size:12.5px">Califica cada actividad; el nivel de capacidad se recalcula automáticamente (regla estricta COBIT 2019). Cada objetivo incluye además los <b>7 componentes</b> del sistema de gobierno y sus <b>métricas</b> de ejemplo.</p>
+    ${DOMAINS.map(d=>domainBlock(d,a,m)).join('')}</div>`;
+}
+function domainBlock(d,a,m){
+  const objs=OBJECTIVES.filter(o=>o.dom===d.code);let sc=0,tot=0;
+  objs.forEach(o=>ACTS[o.code].forEach(ac=>{tot++;if(a.scores[ac.id])sc++;}));
+  const prog=tot?Math.round(sc/tot*100):0;const open=openDomains[d.code];
+  return`<div class="card dom ${open?'open':''}" data-dom="${d.code}">
+    <div class="dom-head" data-domtoggle="${d.code}"><div class="dom-badge" style="background:${d.color}">${d.code}</div>
+      <div><div class="nm">${esc(d.name)}</div><div class="ds">${objs.length} objetivos · capacidad media ${m.domAvg[d.code].cap.toFixed(2)} · madurez ${m.domAvg[d.code].mat}</div></div>
+      <div class="dom-prog"><span class="muted" style="font-size:12px">${prog}%</span><div class="progbar"><i style="width:${prog}%;background:${d.color}"></i></div><span class="caret">▶</span></div></div>
+    <div class="dom-body">${objs.map(o=>objBlock(o,a,m)).join('')}</div></div>`;
+}
+function objBlock(o,a,m){
+  const info=m.byObj[o.code];const target=targetFor(a,o.code);const open=openObjs[o.code];const upd=a.updated[o.code];
+  return`<div class="obj ${open?'open':''}" data-obj="${o.code}">
+    <div class="obj-head" data-objtoggle="${o.code}"><div class="ocode">${o.code}</div>
+      <div><div class="oname">${esc(o.name)}</div><div class="odesc">${esc(o.desc)}</div></div>
+      <div class="obj-right">${impTag(info.imp)}${capChip(info.cap)}<div class="target-mini">Objetivo: N${target}<br><span class="tag ${info.cls}" style="margin-top:2px">${info.label}</span></div></div></div>
+    <div class="obj-body">
+      <div class="row" style="margin:12px 0 4px">
+        <label class="fld" style="max-width:220px;margin:0"><span class="t">Nivel objetivo (meta)</span><select data-target="${o.code}">${[0,1,2,3,4,5].map(n=>`<option value="${n}" ${n===target?'selected':''}>Nivel ${n}</option>`).join('')}</select></label>
+        <div style="flex:2;align-self:flex-end;font-size:12px;color:var(--muted)">${upd?`Última evaluación: ${esc(upd.by||'—')} · ${new Date(upd.at).toLocaleString('es-PE')}`:'Sin calificar aún'}</div></div>
+      ${[1,2,3,4,5].map(L=>lvlBlock(o,L,a,info)).join('')}
+      ${extraBlock(o,a)}
+    </div></div>`;
+}
+function lvlBlock(o,L,a,info){
+  const acts=ACTS[o.code].filter(x=>x.level===L);const avg=info.avgs[L];
+  const avgLbl=avg>=TH_F?'F':avg>=TH_L?'L':avg>0.15?'P':'N';
+  return`<div class="lvl"><div class="lvl-h"><span class="ln">${L}</span> ${LEVELS[L].tag}<span class="muted" style="font-weight:600;margin-left:auto">prom. ${avg.toFixed(2)} (${avgLbl})</span></div>
+    ${acts.map(act=>{const cur=a.scores[act.id];const ev=a.evidence[act.id];const hasEv=ev&&(ev.note||ev.link);
+      return`<div class="act"><div class="atxt">${esc(act.text)}${hasEv?'<span class="ev-flag" title="Tiene evidencia"></span>':''}</div>
+        <div class="scoreset">${['N','P','L','F'].map(v=>`<button class="sbtn ${cur===v?'on':''}" data-v="${v}" data-score="${act.id}" data-objc="${o.code}" title="${SCALE_LABEL[v]}">${v}</button>`).join('')}
+          <button class="ev-toggle" data-ev="${act.id}">📎 Evidencia${hasEv?' ✓':''}</button></div>
+        <div class="ev-box ${openEvid[act.id]?'open':''}" data-evbox="${act.id}"><input placeholder="Enlace a evidencia (repositorio, informe, log...)" data-evlink="${act.id}" value="${esc(ev&&ev.link||'')}"><textarea rows="2" placeholder="Nota de hallazgo / justificación" data-evnote="${act.id}">${esc(ev&&ev.note||'')}</textarea></div></div>`;}).join('')}</div>`;
+}
+function extraBlock(o,a){
+  const comp=(a.components||{})[o.code]||{};const open=openExtra[o.code];
+  return`<div class="subpanel"><h4 style="cursor:pointer;justify-content:space-between" data-extratoggle="${o.code}">
+      <span>🧩 Componentes del sistema de gobierno y métricas</span><span class="caret" style="transform:rotate(${open?'90':'0'}deg)">▶</span></h4>
+    <div style="display:${open?'block':'none'}">
+      <p class="muted" style="font-size:12px;margin:8px 0">Valora la madurez (0–5) de cada uno de los 7 componentes que habilitan este objetivo.</p>
+      <div class="comp-grid">${COMPONENTS.map(c=>`<div class="comp-row"><span class="cn">${c.n}</span><select data-comp="${o.code}" data-compk="${c.k}">${[0,1,2,3,4,5].map(n=>`<option value="${n}" ${(comp[c.k]??0)===n?'selected':''}>Nivel ${n}</option>`).join('')}</select></div>`).join('')}</div>
+      <h4 style="margin-top:14px">📈 Métricas de ejemplo</h4>
+      <ul class="metrics">${metricsFor(o).map(mm=>`<li>${esc(mm)}</li>`).join('')}</ul>
+    </div></div>`;
+}
+
+/* ---------------- GAP ---------------- */
+function viewGap(a){
+  const m=computeAll(a);
+  app.innerHTML=`<div class="view">
+    <div class="section-title" style="justify-content:space-between;margin-bottom:12px"><h2>Análisis de brechas (Gap Analysis)</h2><button class="btn sm" onclick="exportExcel()">⬇ Exportar Excel</button></div>
+    <div class="legend" style="margin-bottom:12px"><span><span class="dot" style="background:var(--green)"></span>Verde: cumple</span><span><span class="dot" style="background:var(--amber)"></span>Ámbar: brecha de 1</span><span><span class="dot" style="background:var(--red)"></span>Rojo: brecha crítica (≥2)</span></div>
+    <div class="card pad"><table><thead><tr><th>Código</th><th>Objetivo</th><th>Dom.</th><th class="center">Importancia</th><th class="center">Actual</th><th class="center">Objetivo</th><th class="center">Brecha</th><th class="center">Estado</th></tr></thead><tbody>
+      ${OBJECTIVES.map(o=>{const i=m.byObj[o.code];return`<tr><td><b style="color:${domColor(o.dom)}">${o.code}</b></td><td>${esc(o.name)}</td><td><span class="muted">${o.dom}</span></td><td class="center">${impTag(i.imp)}</td><td class="center">${capChip(i.cap)}</td><td class="center">N${i.target}</td><td class="center"><b style="color:${i.cls==='green'?'var(--green)':i.cls==='amber'?'var(--amber)':'var(--red)'}">${i.gap>0?'+'+i.gap:'0'}</b></td><td class="center"><span class="tag ${i.cls}">${i.label}</span></td></tr>`;}).join('')}
+    </tbody></table></div></div>`;
+}
+
+/* ---------------- PLAN DE MEJORA ---------------- */
+function viewPlan(a){
+  const m=computeAll(a);
+  const withGap=OBJECTIVES.map(o=>({o,...m.byObj[o.code]})).filter(x=>x.gap>0).sort((x,y)=>(y.gap-x.gap)||(y.imp-x.imp));
+  app.innerHTML=`<div class="view">
+    <div class="section-title" style="justify-content:space-between;margin-bottom:6px"><div style="display:flex;align-items:center;gap:10px"><h2>Plan de mejora</h2><span class="pill">${withGap.length} objetivos con brecha</span></div>
+      <div class="flexbtns"><button class="btn sm" onclick="generateActions()">➕ Generar acciones en el Roadmap</button><button class="btn sm primary" onclick="exportPDF()">🖨 Informe PDF</button></div></div>
+    <p class="muted" style="margin:0 0 16px;font-size:12.5px">Oportunidades de mejora generadas automáticamente a partir de las prácticas con menor calificación, priorizadas por brecha e importancia.</p>
+    ${withGap.length===0?`<div class="card empty"><h3>✅ Sin brechas</h3><p>Todos los objetivos alcanzan su nivel objetivo.</p></div>`:
+      withGap.map(x=>{const low=ACTS[x.o.code].filter(ac=>{const v=a.scores[ac.id];return!v||v==='N'||v==='P';}).sort((p,q)=>p.level-q.level).slice(0,4);
+      return`<div class="improve ${x.cls==='amber'?'amber':''}"><h4><span class="prio ${x.gap===1?'med':''}">Prioridad ${x.gap>=2?'ALTA':'MEDIA'}</span><b style="color:${domColor(x.o.dom)}">${x.o.code}</b> ${esc(x.o.name)} ${impTag(x.imp)}<span style="margin-left:auto;font-weight:600;font-size:12px;color:var(--muted)">Actual N${x.cap} → Objetivo N${x.target} (brecha ${x.gap})</span></h4>
+        <ul>${low.length?low.map(ac=>`<li><b>Nivel ${ac.level}:</b> ${esc(ac.text)} <span class="muted">(${a.scores[ac.id]?SCALE_LABEL[a.scores[ac.id]]:'sin calificar'})</span></li>`).join(''):'<li>Reforzar la consistencia y documentación de las actividades para consolidar el nivel objetivo.</li>'}</ul></div>`;}).join('')}
+  </div>`;
+}
+
+/* ---------------- ROADMAP / PLAN DE ACCIÓN ---------------- */
+const ESTADOS=[['pendiente','Pendiente'],['progreso','En progreso'],['completado','Completado']];
+function viewRoadmap(a){
+  a.actions=a.actions||[];
+  const byEstado={pendiente:[],progreso:[],completado:[]};
+  a.actions.forEach(ac=>{(byEstado[ac.estado]||byEstado.pendiente).push(ac);});
+  app.innerHTML=`<div class="view">
+    <div class="section-title" style="justify-content:space-between;margin-bottom:6px"><div style="display:flex;align-items:center;gap:10px"><h2>Roadmap / Plan de acción</h2><span class="pill">${a.actions.length} acciones</span></div>
+      <button class="btn sm" onclick="generateActions()">➕ Generar desde brechas</button></div>
+    <p class="muted" style="font-size:12.5px;margin:0 0 14px">Convierte las brechas en acciones con responsable, fecha y estado para dar seguimiento a la mejora.</p>
+    <div class="card pad" style="margin-bottom:16px">
+      <h4 style="margin-bottom:10px">Nueva acción</h4>
+      <div class="row">
+        <select id="na_obj">${OBJECTIVES.map(o=>`<option value="${o.code}">${o.code} · ${esc(o.name)}</option>`).join('')}</select>
+        <input id="na_desc" placeholder="Descripción de la acción de mejora" style="flex:2">
+        <input id="na_resp" placeholder="Responsable">
+        <input id="na_fecha" type="date">
+        <select id="na_prio"><option value="alta">Alta</option><option value="media" selected>Media</option><option value="baja">Baja</option></select>
+        <button class="btn primary" onclick="addAction()">Añadir</button>
+      </div>
+    </div>
+    <div class="board">${ESTADOS.map(([k,l])=>`<div class="col"><h3>${l}<span class="colcount">${byEstado[k].length}</span></h3>
+      ${byEstado[k].length?byEstado[k].map(ac=>actionCard(ac)).join(''):'<p class="muted" style="font-size:12px">—</p>'}</div>`).join('')}</div>
+  </div>`;
+}
+function actionCard(ac){
+  return`<div class="acard ${ac.prio}"><div style="display:flex;justify-content:space-between;gap:8px"><b style="color:${domColor(ac.objCode.slice(0,3))}">${ac.objCode}</b><button class="xbtn" onclick="delAction('${ac.id}')" title="Eliminar">✕</button></div>
+    <div style="margin-top:3px">${esc(ac.desc)}</div>
+    <div class="am">👤 ${esc(ac.resp||'—')} · 📅 ${esc(ac.fecha||'sin fecha')} · prioridad ${ac.prio}</div>
+    <div class="ar"><select onchange="setActionEstado('${ac.id}',this.value)">${ESTADOS.map(([k,l])=>`<option value="${k}" ${ac.estado===k?'selected':''}>${l}</option>`).join('')}</select></div></div>`;
+}
+
+/* ---------------- COMPARAR ---------------- */
+function viewCompare(a){
+  const others=state.audits.filter(x=>x.id!==a.id);
+  const other=others.find(x=>x.id===compareId)||null;
+  const m=computeAll(a);const mo=other?computeAll(other):null;
+  app.innerHTML=`<div class="view">
+    <div class="section-title" style="margin-bottom:6px"><h2>Comparar evaluaciones</h2><span class="pill">tendencia</span></div>
+    <p class="muted" style="font-size:12.5px;margin:0 0 14px">Compara la auditoría activa con una evaluación anterior para ver el avance por dominio.</p>
+    <div class="card pad" style="margin-bottom:16px">
+      <label class="fld" style="max-width:420px;margin:0"><span class="t">Comparar “${esc(a.org)}” contra:</span>
+        <select onchange="compareId=this.value;render()"><option value="">— Selecciona una evaluación —</option>${others.map(x=>`<option value="${x.id}" ${compareId===x.id?'selected':''}>${esc(x.org)} · ${esc(x.fecha)}</option>`).join('')}</select></label>
+    </div>
+    ${!other?`<div class="card empty"><p>${others.length?'Selecciona una evaluación para comparar.':'Crea otra auditoría para poder comparar la evolución.'}</p></div>`:`
+      <div class="card pad"><h3 style="margin-bottom:10px">Capacidad por dominio: ${esc(other.org)} → ${esc(a.org)}</h3>
+      <table><thead><tr><th>Dominio</th><th class="center">${esc(other.fecha)}</th><th class="center">${esc(a.fecha)} (actual)</th><th class="center">Variación</th></tr></thead><tbody>
+        ${DOMAINS.map(d=>{const v0=mo.domAvg[d.code].cap,v1=m.domAvg[d.code].cap;const dl=v1-v0;const col=dl>0.01?'var(--green)':dl<-0.01?'var(--red)':'var(--muted)';
+          return`<tr><td><b style="color:${d.color}">${d.code}</b> ${esc(d.name)}</td><td class="center">${v0.toFixed(2)}</td><td class="center">${v1.toFixed(2)}</td><td class="center"><b style="color:${col}">${dl>0?'▲ +':dl<0?'▼ ':'='}${Math.abs(dl)>0.005?dl.toFixed(2):''}</b></td></tr>`;}).join('')}
+        <tr style="font-weight:700"><td>TOTAL</td><td class="center">${(DOMAINS.reduce((s,d)=>s+mo.domAvg[d.code].cap,0)/5).toFixed(2)}</td><td class="center">${(DOMAINS.reduce((s,d)=>s+m.domAvg[d.code].cap,0)/5).toFixed(2)}</td><td></td></tr>
+      </tbody></table></div>`}
+  </div>`;
+}
+
+/* ---------------- ASISTENTE GUIADO (wizard) ---------------- */
+function viewWizard(a){
+  if(!a) wizardStep=1;
+  const steps=[[1,'Inicio y contexto'],[2,'Factores de diseño'],[3,'Alcance y metas'],[4,'Evaluación'],[5,'Resultados y plan']];
+  const stepper=`<div class="stepper">${steps.map(([n,t])=>`<div class="wstep ${wizardStep===n?'active':''} ${wizardStep>n?'done':''}" onclick="wizGo(${n})"><div class="num">${wizardStep>n?'✓':n}</div><div class="wt">Paso ${n}<br>${t}</div></div>`).join('')}</div>`;
+  const body=({1:wizStep1,2:wizStep2,3:wizStep3,4:wizStep4,5:wizStep5}[wizardStep])(a);
+  let primary;
+  if(wizardStep===1)primary=`<button class="btn primary" onclick="wizSaveStart()">Guardar y continuar →</button>`;
+  else if(wizardStep===5)primary=`<button class="btn primary" onclick="currentTab='dashboard';render()">Ir al panel ejecutivo →</button>`;
+  else primary=`<button class="btn primary" onclick="wizNext()">Continuar →</button>`;
+  const prev=wizardStep>1?`<button class="btn" onclick="wizPrev()">← Atrás</button>`:`<span></span>`;
+  app.innerHTML=`<div class="view">${stepper}${body}<div class="wiznav">${prev}${primary}</div></div>`;
+}
+function wizStep1(a){
+  const hoy=new Date().toISOString().slice(0,10);
+  return`<div class="theory"><h4>Paso 1 · ¿Qué vas a hacer?</h4>
+    Vas a realizar una <b>auditoría de gobierno y gestión de TI con COBIT 2019</b>. El asistente te lleva por el mismo camino que seguirías con los libros de ISACA, pero dentro del sistema:
+    <ul><li><b>1. Contexto</b> — defines qué organización/área auditas.</li>
+    <li><b>2. Factores de diseño</b> — describes tu organización y el sistema prioriza los 40 objetivos.</li>
+    <li><b>3. Alcance y metas</b> — fijas el nivel de capacidad objetivo de cada proceso.</li>
+    <li><b>4. Evaluación</b> — calificas las actividades (N/P/L/F) con evidencias.</li>
+    <li><b>5. Resultados</b> — el sistema calcula capacidad, brechas y plan de mejora.</li></ul></div>
+  <div class="card pad"><h3 style="margin-bottom:12px">Datos de la auditoría</h3>
+    <div class="row"><label class="fld"><span class="t">Organización / Área auditada</span><input id="wz_org" value="${esc(a?a.org:'')}" placeholder="Ej. Oficina de TI (demo)"></label>
+      <label class="fld"><span class="t">Auditor responsable</span><input id="wz_aud" value="${esc(a?a.auditor:'')}" placeholder="Nombre del auditor"></label></div>
+    <div class="row"><label class="fld"><span class="t">Fecha</span><input id="wz_fecha" type="date" value="${a?esc(a.fecha):hoy}"></label>
+      <label class="fld"><span class="t">Nivel objetivo por defecto</span><select id="wz_target">${[1,2,3,4,5].map(n=>`<option value="${n}" ${(a?a.defaultTarget:3)===n?'selected':''}>Nivel ${n}</option>`).join('')}</select></label></div>
+    <label class="fld"><span class="t">Alcance</span><textarea id="wz_alc" rows="2" placeholder="Procesos / unidades incluidos en la evaluación">${esc(a?a.alcance:'')}</textarea></label>
+    ${a?'<p class="muted" style="font-size:12px">Ya tienes una auditoría activa: puedes editar sus datos y continuar.</p>':''}</div>`;
+}
+function wizStep2(a){
+  const imp=importanceMap(a);
+  const ranked=[...OBJECTIVES].map(o=>({o,v:imp[o.code]})).sort((x,y)=>y.v-x.v||x.o.code.localeCompare(y.o.code)).slice(0,8);
+  return`<div class="theory"><h4>Paso 2 · Factores de diseño (Design Guide)</h4>
+    COBIT 2019 parte de que <b>no todas las organizaciones necesitan lo mismo</b>. Según tu estrategia, perfil de riesgo, cumplimiento, tamaño, etc., unos objetivos pesan más que otros. Ajusta cada factor (1 = poco impacto, 5 = mucho) y el sistema recalcula la <b>importancia de los 40 objetivos</b>.</div>
+  <div class="grid" style="grid-template-columns:1.25fr .9fr">
+    <div class="card">${DESIGN_FACTORS.map(df=>{const v=(a.design||{})[df.id]??3;
+      return`<div class="df"><div class="dfh"><div class="dfcode">${df.id}</div><div style="flex:1"><div class="dfname">${df.name}</div><div class="dfdesc">${df.desc}</div>
+      <div class="slider-wrap"><input type="range" min="1" max="5" step="1" value="${v}" data-df="${df.id}"><span class="slval" data-dfv="${df.id}">Impacto: ${v}/5</span></div></div></div></div>`;}).join('')}</div>
+    <div class="card pad"><h3 style="margin-bottom:8px">Top objetivos priorizados</h3>
+      <table><tbody>${ranked.map((r,i)=>`<tr><td>${i+1}</td><td><b style="color:${domColor(r.o.dom)}">${r.o.code}</b> ${esc(r.o.name)}</td><td class="center">${impTag(r.v)}</td></tr>`).join('')}</tbody></table>
+      <p class="muted" style="font-size:12px;margin-top:8px">En el siguiente paso convertirás esta priorización en las metas de cada objetivo.</p></div></div>`;
+}
+function wizStep3(a){
+  const m=computeAll(a);
+  return`<div class="theory"><h4>Paso 3 · Niveles de capacidad y metas</h4>
+    Cada objetivo se mide en una escala de <b>capacidad de 0 a 5</b>:
+    <ul><li><b>0</b> Incompleto · <b>1</b> Realizado · <b>2</b> Gestionado · <b>3</b> Establecido · <b>4</b> Predecible · <b>5</b> Optimizado</li></ul>
+    Define la <b>meta</b> (nivel objetivo) de cada proceso. Lo recomendable es partir de la importancia del paso anterior y ajustar.</div>
+  <div class="card pad" style="margin-bottom:14px"><button class="btn primary" onclick="applyImportanceWiz()">↧ Usar la importancia como metas</button>
+    <span class="muted" style="font-size:12px;margin-left:10px">Asigna a cada objetivo una meta igual a su importancia calculada.</span></div>
+  <div class="card pad"><table><thead><tr><th>Objetivo</th><th class="center">Importancia</th><th class="center">Meta (nivel objetivo)</th></tr></thead><tbody>
+    ${OBJECTIVES.map(o=>{const t=targetFor(a,o.code);return`<tr><td><b style="color:${domColor(o.dom)}">${o.code}</b> ${esc(o.name)}</td><td class="center">${impTag(m.imp[o.code])}</td><td class="center"><select data-target="${o.code}" style="max-width:130px;margin:0 auto">${[0,1,2,3,4,5].map(n=>`<option value="${n}" ${n===t?'selected':''}>Nivel ${n}</option>`).join('')}</select></td></tr>`;}).join('')}
+  </tbody></table></div>`;
+}
+function wizStep4(a){
+  const m=computeAll(a);
+  return`<div class="theory"><h4>Paso 4 · Evaluación con la escala N/P/L/F</h4>
+    Califica cada actividad según cuánto se cumple:
+    <ul><li><b>N</b> No logrado (0–15%) · <b>P</b> Parcialmente (15–50%) · <b>L</b> Ampliamente (50–85%) · <b>F</b> Completamente (85–100%)</li></ul>
+    <b>Regla clave de COBIT 2019:</b> para alcanzar un nivel, sus actividades deben estar al menos en <b>“L”</b> <u>y</u> todos los niveles inferiores <b>completamente logrados (“F”)</b>. Por eso una falla en el nivel 1 hace caer toda la capacidad: no basta el promedio. El sistema lo calcula solo mientras calificas.</div>
+  ${DOMAINS.map(d=>domainBlock(d,a,m)).join('')}`;
+}
+function wizStep5(a){
+  const m=computeAll(a);
+  const avgCap=(DOMAINS.reduce((s,d)=>s+m.domAvg[d.code].cap,0)/5).toFixed(2);
+  const cumple=OBJECTIVES.filter(o=>m.byObj[o.code].gap<=0).length;
+  const withGap=OBJECTIVES.map(o=>({o,...m.byObj[o.code]})).filter(x=>x.gap>0).sort((x,y)=>(y.gap-x.gap)||(y.imp-x.imp)).slice(0,8);
+  return`<div class="theory"><h4>Paso 5 · Resultados, brechas y plan</h4>
+    El sistema compara la <b>capacidad actual</b> con tus <b>metas</b> y genera el análisis de brechas y el plan de mejora. Rojo = brecha crítica (≥2), ámbar = brecha de 1, verde = cumple. Exporta el informe para tu sustentación.</div>
+  <div class="grid kpis" style="margin-bottom:16px">
+    <div class="card kpi"><div class="lbl">Capacidad media</div><div class="val" style="color:${capColor(Math.round(avgCap))}">${avgCap}</div><div class="note">de 5.0</div></div>
+    <div class="card kpi"><div class="lbl">Objetivos que cumplen</div><div class="val" style="color:var(--green)">${cumple}/40</div></div>
+    <div class="card kpi"><div class="lbl">Procesos críticos</div><div class="val" style="color:var(--red)">${m.critical}</div></div>
+    <div class="card kpi"><div class="lbl">Avance</div><div class="val" style="color:var(--brand2)">${m.progress}%</div></div></div>
+  <div class="card pad" style="margin-bottom:14px"><div class="flexbtns"><button class="btn" onclick="exportExcel()">⬇ Exportar Excel</button><button class="btn primary" onclick="exportPDF()">🖨 Informe PDF</button><button class="btn" onclick="generateActions()">➕ Generar roadmap desde brechas</button></div></div>
+  <div class="card pad"><h3 style="margin-bottom:8px">Principales brechas a cerrar</h3>
+    ${withGap.length===0?'<p class="muted">Todos los objetivos cumplen su meta. 🎉</p>':`<table><thead><tr><th>Objetivo</th><th class="center">Importancia</th><th class="center">Actual</th><th class="center">Meta</th><th class="center">Brecha</th></tr></thead><tbody>${withGap.map(x=>`<tr><td><b style="color:${domColor(x.o.dom)}">${x.o.code}</b> ${esc(x.o.name)}</td><td class="center">${impTag(x.imp)}</td><td class="center">${capChip(x.cap)}</td><td class="center">N${x.target}</td><td class="center"><b style="color:${x.cls==='red'?'var(--red)':'var(--amber)'}">+${x.gap}</b></td></tr>`).join('')}</tbody></table>`}
+    <p class="muted" style="font-size:12px;margin-top:10px">Revisa el detalle completo en las pestañas <b>Brechas</b>, <b>Plan de mejora</b> y <b>Roadmap</b>.</p></div>`;
+}
+
+/* ---------------- GUÍA COBIT (teoría incorporada) ---------------- */
+function viewGuide(a){
+  app.innerHTML=`<div class="view">
+  <div class="section-title" style="margin-bottom:6px"><h2>Guía COBIT 2019</h2><span class="pill">teoría incorporada</span></div>
+  <p class="muted" style="font-size:12.5px;margin:0 0 14px">Los conceptos esenciales del marco, para que uses el sistema sin necesidad de los libros.</p>
+  <div class="grid" style="grid-template-columns:1fr 1fr">
+    <div class="card pad"><h3 style="margin-bottom:6px">¿Qué es COBIT 2019?</h3><p style="margin:0;font-size:13px">Marco de referencia de <b>ISACA</b> para el <b>gobierno y la gestión de la información y la tecnología (I&T)</b>. Ayuda a alinear la TI con los objetivos del negocio, gestionar los riesgos y generar valor.</p></div>
+    <div class="card pad"><h3 style="margin-bottom:6px">Gobierno vs. Gestión</h3><p style="margin:0;font-size:13px">El <b>gobierno</b> (dominio EDM) evalúa, dirige y supervisa; lo ejerce la alta dirección. La <b>gestión</b> (APO, BAI, DSS, MEA) planifica, construye, opera y supervisa, alineada con el gobierno.</p></div>
+    <div class="card pad"><h3 style="margin-bottom:6px">Los 5 dominios y 40 objetivos</h3><ul style="margin:0;padding-left:18px;font-size:13px"><li><b>EDM</b> (5) — Evaluar, Dirigir y Supervisar</li><li><b>APO</b> (14) — Alinear, Planificar y Organizar</li><li><b>BAI</b> (11) — Construir, Adquirir e Implementar</li><li><b>DSS</b> (6) — Entregar, dar Servicio y Soporte</li><li><b>MEA</b> (4) — Supervisar, Evaluar y Valorar</li></ul></div>
+    <div class="card pad"><h3 style="margin-bottom:6px">Niveles de capacidad (0–5)</h3><ul style="margin:0;padding-left:18px;font-size:13px"><li><b>0</b> Incompleto</li><li><b>1</b> Realizado</li><li><b>2</b> Gestionado</li><li><b>3</b> Establecido</li><li><b>4</b> Predecible</li><li><b>5</b> Optimizado</li></ul></div>
+    <div class="card pad"><h3 style="margin-bottom:6px">Escala de valoración N/P/L/F</h3><ul style="margin:0;padding-left:18px;font-size:13px"><li><b>N</b> No logrado (0–15%)</li><li><b>P</b> Parcialmente logrado (15–50%)</li><li><b>L</b> Ampliamente logrado (50–85%)</li><li><b>F</b> Completamente logrado (85–100%)</li></ul></div>
+    <div class="card pad" style="border-color:#bfdbfe;background:#eff6ff"><h3 style="margin-bottom:6px;color:var(--brand)">Regla de escalonamiento (clave)</h3><p style="margin:0;font-size:13px">Un objetivo alcanza el nivel <b>X</b> solo si sus actividades de nivel X están al menos en <b>“L”</b> <u>y</u> todos los niveles inferiores en <b>“F”</b>. Una base débil (nivel 1) hace caer toda la capacidad: <b>no basta un promedio simple</b>. Este es el motor fiel al estándar de ISACA.</p></div>
+    <div class="card pad"><h3 style="margin-bottom:6px">Factores de diseño</h3><p style="margin:0;font-size:13px">11 factores (estrategia, riesgo, amenazas, cumplimiento, sourcing, tamaño, etc.) que <b>adaptan</b> el sistema de gobierno a cada organización y priorizan qué objetivos importan más.</p></div>
+    <div class="card pad"><h3 style="margin-bottom:6px">Cascada de metas</h3><p style="margin:0;font-size:13px">Traduce las necesidades de las partes interesadas → <b>metas de empresa (13)</b> → <b>metas de alineamiento de TI (13)</b> → objetivos de gobierno y gestión.</p></div>
+    <div class="card pad"><h3 style="margin-bottom:6px">Los 7 componentes</h3><p style="margin:0;font-size:13px">Todo objetivo se habilita con: procesos; estructuras organizativas; flujos de información; personas y competencias; políticas y procedimientos; cultura y comportamiento; servicios, infraestructura y aplicaciones.</p></div>
+    <div class="card pad"><h3 style="margin-bottom:6px">El proceso de auditoría aquí</h3><p style="margin:0;font-size:13px">Usa el <b>Asistente guiado</b>: contexto → factores de diseño → metas → evaluación → resultados. El sistema calcula capacidad, brechas y plan de mejora automáticamente.</p></div>
+  </div>
+  <div class="wiznav"><span></span><button class="btn primary" onclick="currentTab='wizard';render()">Ir al asistente guiado →</button></div></div>`;
+}
+
+/* ---------------- AUDITORÍAS ---------------- */
+function viewAudits(){
+  const hoy=new Date().toISOString().slice(0,10);
+  app.innerHTML=`<div class="view"><div class="grid" style="grid-template-columns:1fr 1.1fr">
+    <div class="card pad"><h2 style="margin-bottom:4px">Nueva evaluación / auditoría</h2><p class="muted" style="font-size:12.5px;margin:0 0 14px">Los 40 objetivos COBIT 2019 se cargan automáticamente (seed).</p>
+      <label class="fld"><span class="t">Organización / Área auditada</span><input id="f_org" placeholder="Ej. Oficina de TI (demo)"></label>
+      <label class="fld"><span class="t">Auditor responsable</span><input id="f_aud" placeholder="Nombre del auditor"></label>
+      <div class="row"><label class="fld"><span class="t">Fecha</span><input id="f_fecha" type="date" value="${hoy}"></label>
+        <label class="fld"><span class="t">Nivel objetivo por defecto</span><select id="f_target">${[1,2,3,4,5].map(n=>`<option value="${n}" ${n===3?'selected':''}>Nivel ${n}</option>`).join('')}</select></label></div>
+      <label class="fld"><span class="t">Alcance</span><textarea id="f_alc" rows="2" placeholder="Procesos / unidades incluidos"></textarea></label>
+      <button class="btn primary" onclick="createAudit()">+ Crear auditoría</button></div>
+    <div class="card pad"><h2 style="margin-bottom:12px">Auditorías registradas</h2>
+      ${state.audits.length===0?`<div class="empty"><p>Aún no hay auditorías. Crea la primera →</p></div>`:state.audits.map(a=>{const m=computeAll(a);const active=a.id===state.currentId;
+        return`<div class="auditrow ${active?'active':''}"><div class="ai"><b>${esc(a.org)}</b> ${active?'<span class="tag green">activa</span>':''}<div class="muted" style="font-size:12px">${esc(a.auditor)} · ${esc(a.fecha)} · avance ${m.progress}% · objetivo N${a.defaultTarget}</div></div>
+        ${active?'':`<button class="btn sm" onclick="selectAudit('${a.id}')">Abrir</button>`}<button class="btn sm" onclick="delAudit('${a.id}')" title="Eliminar">🗑</button></div>`;}).join('')}</div>
+  </div></div>`;
+}
+
+/* ============================================================
+   5. EVENTOS
+   ============================================================ */
+document.getElementById('tabs').addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(!t)return;currentTab=t.dataset.tab;render();});
+app.addEventListener('click',e=>{
+  const a=currentAudit();
+  let t;
+  if(t=e.target.closest('[data-domtoggle]')){openDomains[t.dataset.domtoggle]=!openDomains[t.dataset.domtoggle];render();return;}
+  if(t=e.target.closest('[data-objtoggle]')){openObjs[t.dataset.objtoggle]=!openObjs[t.dataset.objtoggle];render();return;}
+  if(t=e.target.closest('[data-extratoggle]')){openExtra[t.dataset.extratoggle]=!openExtra[t.dataset.extratoggle];render();return;}
+  if(t=e.target.closest('[data-score]')){setScore(a,t.dataset.score,t.dataset.v,t.dataset.objc);render();return;}
+  if(t=e.target.closest('[data-ev]')){openEvid[t.dataset.ev]=!openEvid[t.dataset.ev];render();return;}
+});
+app.addEventListener('change',e=>{
+  const a=currentAudit();if(!a)return;let t;
+  if(t=e.target.closest('[data-target]')){a.targets[t.dataset.target]=parseInt(t.value,10);save();render();return;}
+  if(t=e.target.closest('[data-comp]')){const c=t.dataset.comp;a.components=a.components||{};a.components[c]=a.components[c]||{};a.components[c][t.dataset.compk]=parseInt(t.value,10);save();return;}
+});
+app.addEventListener('input',e=>{
+  const a=currentAudit();if(!a)return;let t;
+  if(t=e.target.closest('[data-df]')){a.design=a.design||{};a.design[t.dataset.df]=parseInt(t.value,10);
+    const lbl=document.querySelector(`[data-dfv="${t.dataset.df}"]`);if(lbl)lbl.textContent='Impacto: '+t.value+'/5';save();return;}
+  const link=e.target.closest('[data-evlink]'),note=e.target.closest('[data-evnote]');
+  if(link||note){const id=(link||note).dataset.evlink||note.dataset.evnote;a.evidence[id]=a.evidence[id]||{};if(link)a.evidence[id].link=link.value;if(note)a.evidence[id].note=note.value;save();}
+});
+
+/* acciones globales */
+window.createAudit=function(){
+  const org=document.getElementById('f_org').value.trim(),aud=document.getElementById('f_aud').value.trim();
+  if(!org||!aud){toast('Indica la organización y el auditor responsable.');return;}
+  newAudit({org,auditor:aud,fecha:document.getElementById('f_fecha').value,alcance:document.getElementById('f_alc').value.trim(),defaultTarget:document.getElementById('f_target').value});
+  currentTab='eval';render();
+};
+window.selectAudit=function(id){state.currentId=id;save();currentTab='dashboard';render();};
+/* navegación del asistente guiado */
+window.wizSaveStart=function(){
+  const g=id=>(document.getElementById(id)||{}).value||'';
+  const org=g('wz_org').trim(),aud=g('wz_aud').trim();
+  if(!org||!aud){toast('Indica la organización y el auditor responsable.');return;}
+  let a=currentAudit();
+  if(!a){newAudit({org,auditor:aud,fecha:g('wz_fecha'),alcance:g('wz_alc').trim(),defaultTarget:g('wz_target')});}
+  else{a.org=org;a.auditor=aud;a.fecha=g('wz_fecha');a.alcance=g('wz_alc').trim();a.defaultTarget=parseInt(g('wz_target'),10);save();}
+  wizardStep=2;render();
+};
+window.wizNext=function(){if(!currentAudit()){wizardStep=1;}else if(wizardStep<5)wizardStep++;render();};
+window.wizPrev=function(){if(wizardStep>1)wizardStep--;render();};
+window.wizGo=function(n){if(n>1&&!currentAudit()){alert('Primero completa el Paso 1 (datos de la auditoría).');return;}wizardStep=n;render();};
+window.applyImportanceWiz=function(){const a=currentAudit();const imp=importanceMap(a);OBJECTIVES.forEach(o=>a.targets[o.code]=imp[o.code]);save();render();};
+window.delAudit=function(id){askConfirm('¿Eliminar esta auditoría y sus datos? No se puede deshacer.',()=>{state.audits=state.audits.filter(x=>x.id!==id);if(state.currentId===id)state.currentId=state.audits[0]?state.audits[0].id:null;save();render();toast('Auditoría eliminada.');});};
+window.applyImportance=function(){const a=currentAudit();const imp=importanceMap(a);OBJECTIVES.forEach(o=>a.targets[o.code]=imp[o.code]);save();currentTab='gap';render();toast('Niveles objetivo actualizados según la importancia de los factores de diseño.');};
+window.addAction=function(){const a=currentAudit();const desc=document.getElementById('na_desc').value.trim();if(!desc){toast('Describe la acción.');return;}
+  a.actions=a.actions||[];a.actions.push({id:uid(),objCode:document.getElementById('na_obj').value,desc,resp:document.getElementById('na_resp').value.trim(),fecha:document.getElementById('na_fecha').value,prio:document.getElementById('na_prio').value,estado:'pendiente'});save();render();};
+window.delAction=function(id){const a=currentAudit();a.actions=(a.actions||[]).filter(x=>x.id!==id);save();render();};
+window.setActionEstado=function(id,v){const a=currentAudit();const ac=(a.actions||[]).find(x=>x.id===id);if(ac){ac.estado=v;save();render();}};
+window.generateActions=function(){
+  const a=currentAudit();const m=computeAll(a);a.actions=a.actions||[];let added=0;
+  OBJECTIVES.forEach(o=>{const i=m.byObj[o.code];if(i.gap>0){
+    const exists=a.actions.some(x=>x.objCode===o.code&&x.auto);
+    if(!exists){a.actions.push({id:uid(),objCode:o.code,desc:`Elevar ${o.code} (${o.name}) de N${i.cap} a N${i.target}.`,resp:a.auditor,fecha:'',prio:i.gap>=2?'alta':'media',estado:'pendiente',auto:true});added++;}
+  }});
+  save();currentTab='roadmap';render();toast(added?`Se generaron ${added} acciones desde las brechas.`:'No hay brechas nuevas que convertir en acciones.');
+};
+
+/* ============================================================
+   6. EXPORTACIÓN
+   ============================================================ */
+window.exportExcel=function(){
+  const a=currentAudit();if(!a)return;const m=computeAll(a);
+  if(SANDBOXED){ // en la nube las descargas están bloqueadas: copiamos al portapapeles
+    const header=['Código','Objetivo','Dominio','Importancia','Nivel actual','Nivel objetivo','Brecha','Estado','Última evaluación'];
+    const lines=[header.join('\t')];
+    OBJECTIVES.forEach(o=>{const i=m.byObj[o.code];const u=a.updated[o.code];lines.push([o.code,o.name,o.dom,i.imp,i.cap,i.target,i.gap>0?i.gap:0,i.label,u?new Date(u.at).toLocaleDateString('es-PE'):''].join('\t'));});
+    navigator.clipboard.writeText(lines.join('\n')).then(()=>toast('Datos copiados ✓ Pégalos en Excel con Ctrl+V.')).catch(()=>toast('Usa la versión descargable para exportar a Excel.'));
+    return;
+  }
+  let rows=`<tr><th>Código</th><th>Objetivo</th><th>Dominio</th><th>Importancia</th><th>Nivel actual</th><th>Nivel objetivo</th><th>Brecha</th><th>Estado</th><th>Última evaluación</th></tr>`;
+  OBJECTIVES.forEach(o=>{const i=m.byObj[o.code];const u=a.updated[o.code];rows+=`<tr><td>${o.code}</td><td>${o.name}</td><td>${o.dom}</td><td>${i.imp}</td><td>${i.cap}</td><td>${i.target}</td><td>${i.gap>0?i.gap:0}</td><td>${i.label}</td><td>${u?new Date(u.at).toLocaleDateString('es-PE'):''}</td></tr>`;});
+  const html=`<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"></head><body><h3>COBIT-Audit Core — ${a.org}</h3><p>Auditor: ${a.auditor} | Fecha: ${a.fecha}</p><table border="1">${rows}</table></body></html>`;
+  const blob=new Blob(['﻿'+html],{type:'application/vnd.ms-excel'});const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');link.href=url;link.download=`COBIT_Auditoria_${a.org.replace(/[^\w]/g,'_')}.xls`;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+window.exportPDF=function(){
+  const a=currentAudit();if(!a)return;const m=computeAll(a);
+  const avgCap=(DOMAINS.reduce((s,d)=>s+m.domAvg[d.code].cap,0)/5).toFixed(2);
+  const cumple=OBJECTIVES.filter(o=>m.byObj[o.code].gap<=0).length;
+  const withGap=OBJECTIVES.map(o=>({o,...m.byObj[o.code]})).filter(x=>x.gap>0).sort((x,y)=>(y.gap-x.gap)||(y.imp-x.imp));
+  const rep=document.getElementById('printReport');
+  rep.innerHTML=`<div style="padding:26px;font-family:system-ui,sans-serif;color:#0f172a">
+    <div style="border-bottom:3px solid #0b3d66;padding-bottom:12px;margin-bottom:18px"><h1 style="font-size:22px;color:#0b3d66">Informe ejecutivo de auditoría · COBIT 2019</h1>
+      <p style="margin:6px 0 0;color:#475569"><b>${esc(a.org)}</b> · Auditor: ${esc(a.auditor)} · Fecha: ${esc(a.fecha)}</p>${a.alcance?`<p style="margin:4px 0 0;color:#475569;font-size:13px">Alcance: ${esc(a.alcance)}</p>`:''}</div>
+    <div style="display:flex;gap:30px;margin-bottom:20px">
+      <div><div style="font-size:11px;color:#64748b;text-transform:uppercase">Capacidad media</div><div style="font-size:26px;font-weight:800">${avgCap}/5</div></div>
+      <div><div style="font-size:11px;color:#64748b;text-transform:uppercase">Objetivos que cumplen</div><div style="font-size:26px;font-weight:800">${cumple}/40</div></div>
+      <div><div style="font-size:11px;color:#64748b;text-transform:uppercase">Procesos críticos</div><div style="font-size:26px;font-weight:800;color:#ef4444">${m.critical}</div></div>
+      <div><div style="font-size:11px;color:#64748b;text-transform:uppercase">Avance</div><div style="font-size:26px;font-weight:800">${m.progress}%</div></div></div>
+    <h2 style="font-size:16px;margin:0 0 8px">1. Capacidad y madurez por dominio</h2>
+    <table style="width:100%;border-collapse:collapse;font-size:12px;margin-bottom:20px"><tr style="background:#f1f5f9"><th style="text-align:left;padding:7px;border:1px solid #e2e8f0">Dominio</th><th style="padding:7px;border:1px solid #e2e8f0">Capacidad</th><th style="padding:7px;border:1px solid #e2e8f0">Madurez</th><th style="padding:7px;border:1px solid #e2e8f0">Objetivo</th></tr>
+      ${DOMAINS.map(d=>{const da=m.domAvg[d.code];return`<tr><td style="padding:7px;border:1px solid #e2e8f0"><b>${d.code}</b> ${d.name}</td><td style="text-align:center;padding:7px;border:1px solid #e2e8f0">${da.cap.toFixed(2)}</td><td style="text-align:center;padding:7px;border:1px solid #e2e8f0">N${da.mat}</td><td style="text-align:center;padding:7px;border:1px solid #e2e8f0">${da.target.toFixed(1)}</td></tr>`;}).join('')}</table>
+    <h2 style="font-size:16px;margin:0 0 8px">2. Detalle de los 40 objetivos</h2>
+    <table style="width:100%;border-collapse:collapse;font-size:11px;margin-bottom:20px"><tr style="background:#f1f5f9"><th style="text-align:left;padding:5px;border:1px solid #e2e8f0">Código</th><th style="text-align:left;padding:5px;border:1px solid #e2e8f0">Objetivo</th><th style="padding:5px;border:1px solid #e2e8f0">Imp.</th><th style="padding:5px;border:1px solid #e2e8f0">Actual</th><th style="padding:5px;border:1px solid #e2e8f0">Meta</th><th style="padding:5px;border:1px solid #e2e8f0">Brecha</th></tr>
+      ${OBJECTIVES.map(o=>{const i=m.byObj[o.code];return`<tr><td style="padding:5px;border:1px solid #e2e8f0">${o.code}</td><td style="padding:5px;border:1px solid #e2e8f0">${o.name}</td><td style="text-align:center;padding:5px;border:1px solid #e2e8f0">${i.imp}</td><td style="text-align:center;padding:5px;border:1px solid #e2e8f0">N${i.cap}</td><td style="text-align:center;padding:5px;border:1px solid #e2e8f0">N${i.target}</td><td style="text-align:center;padding:5px;border:1px solid #e2e8f0;${i.gap>=2?'color:#b91c1c;font-weight:700':i.gap===1?'color:#b45309':''}">${i.gap>0?'+'+i.gap:'0'}</td></tr>`;}).join('')}</table>
+    <h2 style="font-size:16px;margin:0 0 8px">3. Plan de mejora priorizado</h2>
+    ${withGap.length===0?'<p>Todos los objetivos alcanzan su meta.</p>':withGap.map(x=>`<p style="margin:0 0 6px;font-size:12px"><b>[${x.gap>=2?'ALTA':'MEDIA'}] ${x.o.code}</b> — ${x.o.name}: pasar de N${x.cap} a N${x.target}.</p>`).join('')}
+    <p style="margin-top:26px;font-size:11px;color:#94a3b8;border-top:1px solid #e2e8f0;padding-top:10px">Generado por COBIT-Audit Core · ${new Date().toLocaleString('es-PE')} · Regla de capacidad conforme a COBIT 2019 (ISACA).</p></div>`;
+  if(SANDBOXED){ // en la nube window.print está bloqueado: mostramos el informe en pantalla
+    app.innerHTML=`<div class="view"><div class="no-print" style="margin-bottom:12px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn" onclick="render()">← Volver</button><span class="muted" style="font-size:12.5px">Para guardarlo como PDF usa el menú del navegador → Imprimir (Ctrl/Cmd+P), o ábrelo en la versión descargable.</span></div>`+rep.innerHTML+`</div>`;
+    window.scrollTo(0,0); return;
+  }
+  rep.style.display='block';window.print();setTimeout(()=>{rep.style.display='none';},500);
+};
+
+currentTab='wizard';
+render();
+</script>
+</body>
+</html>
